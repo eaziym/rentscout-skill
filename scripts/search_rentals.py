@@ -156,6 +156,8 @@ def _slim(row: dict) -> dict:
         "area": row.get("area"),
         "distance_km": row.get("_distance_km"),
         "available_from": row.get("available_from"),
+        "gender_pref": row.get("gender_pref"),               # key watch-out
+        "utilities_included": row.get("rent_includes_utilities"),
         "summary": row.get("summary_en"),
         # Full original post text — the XHS url often 404s for logged-out
         # users, so this is the real content behind a dead link. Note it may
@@ -166,6 +168,30 @@ def _slim(row: dict) -> dict:
         "image": imgs[0] if imgs else None,  # cover (back-compat)
         "images": imgs,                       # all mirrored images, in order
     }
+
+
+def _md_table(results: list[dict]) -> str:
+    """Deterministic comparison table of structured fields (no LLM).
+
+    A baseline an agent enriches with body-derived 'highlights' / 'watch-outs'
+    columns. Photos are links (render even where remote images are sandboxed).
+    """
+    def cell(v):
+        return str(v) if v not in (None, "") else "—"
+
+    head = "| Rent | Place · Type · Avail | Gender | Utilities | ID | Photo |"
+    sep = "| --- | --- | --- | --- | --- | --- |"
+    lines = [head, sep]
+    for r in results:
+        rent = f"S${r['rent_sgd']}" if r["rent_sgd"] else "ask"
+        dist = f" ({r['distance_km']}km)" if r["distance_km"] is not None else ""
+        place = f"{cell(r['room_type'])} · {cell(r['area'])}{dist} · {cell(r['available_from'])}"
+        utils = {True: "incl", False: "extra", None: "—"}[r.get("utilities_included")]
+        photo = f"[📷]({r['image']})" if r["image"] else "—"
+        lines.append(
+            f"| {rent} | {place} | {cell(r.get('gender_pref'))} | {utils} | `{r['id']}` | {photo} |"
+        )
+    return "\n".join(lines)
 
 
 def main() -> int:
@@ -184,8 +210,11 @@ def main() -> int:
     ap.add_argument("--near-nus", action="store_true", help="shortcut for --near nus")
     ap.add_argument("--near-km", type=float, default=5.0)
     ap.add_argument("--limit", type=int, default=10)
-    ap.add_argument("--json", action="store_true", help="emit raw JSON")
+    ap.add_argument("--format", choices=["text", "md", "json"], default="text",
+                    help="text (default), md (comparison table), or json")
+    ap.add_argument("--json", action="store_true", help="alias for --format json")
     args = ap.parse_args()
+    fmt = "json" if args.json else args.format
 
     near = None
     anchor = "nus" if args.near_nus else args.near
@@ -201,11 +230,14 @@ def main() -> int:
         near=near, near_km=args.near_km, limit=args.limit,
     )]
 
-    if args.json:
+    if fmt == "json":
         print(json.dumps(results, ensure_ascii=False, indent=2))
         return 0
     if not results:
         print("no matches.")
+        return 0
+    if fmt == "md":
+        print(_md_table(results))
         return 0
     for r in results:
         rent = f"S${r['rent_sgd']}/mo" if r["rent_sgd"] else "price on request"

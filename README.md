@@ -41,6 +41,9 @@ cd rentscout-skill
 # Discovery — pet-friendly, near NUS, under S$2000
 python3 scripts/search_rentals.py --near-nus --pet-friendly --max-rent 2000 --limit 5
 
+# ...or as a ready-made comparison table for the agent to enrich
+python3 scripts/search_rentals.py --near nus --room common --max-rent 1300 --format md
+
 # Settlement — verify crypto primitives, then build a deposit tx (dry run)
 python3 scripts/settle_deposit.py --selftest
 python3 scripts/settle_deposit.py --listing <id-from-search> \

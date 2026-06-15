@@ -34,25 +34,46 @@ python3 scripts/search_rentals.py --room 1b1b --area Clementi --json
 
 Filters: `--side`, `--room`, `--area`, `--min-rent`, `--max-rent`,
 `--pet-friendly`, `--near {nus,ntu,smu,city}` (or `--near-nus`), `--near-km`,
-`--query` (free-text ranking), `--limit`. Add `--json` for machine output;
-each result carries `id` (needed by the settlement skill), `rent_sgd`,
-`room_type`, `area`, `distance_km`, `summary` (one-line English), `body` (full
-original post text), `url`, a cover `image` URL, and `images` (all photos for
-the listing, in order, as public Supabase Storage URLs).
+`--query` (free-text ranking), `--limit`. Output: `--format text` (default),
+`--format md` (a ready-made comparison table), or `--format json` (= `--json`).
+Each result carries `id` (needed by the settlement skill), `rent_sgd`,
+`room_type`, `area`, `distance_km`, `available_from`, `gender_pref`,
+`utilities_included`, `summary` (one-line English), `body` (full original post
+text), `url`, a cover `image` URL, and `images` (all photos, in order, as public
+Supabase Storage URLs).
 
 **Agent guidance:** translate the user's request into flags, run with `--json`,
-then summarise the top results in the user's language. The `id` field is the
-listing id to pass to settlement. **Render the `images` and lean on `body` /
-`summary` rather than the XHS `url`** — that link usually requires being logged
-in and often 404s, so the mirrored images and the returned post text are the
-reliable content for the user. Note `body` is the raw post and may include
-user-posted contact details; surface it on request rather than dumping it for
-every result.
+then present in the user's language. The `id` field is the listing id to pass to
+settlement.
 
-The image URLs are public, CORS-open, inline JPEGs — embed them directly with
-`![](url)`. Only download to a local path if your client sandboxes messages and
-can't render remote images (some chat UIs do); the skill itself never writes
-files, so that download is a client-side presentation step, not part of search.
+### Presenting results — the default
+
+Don't dump a flat list. Default to a **ranked comparison table** (it's what
+renters actually want), then a short shortlist. Use `--format md` as the
+baseline and enrich it:
+
+1. **Comparison table, ≤6 columns** so it doesn't wrap in chat. Recommended:
+   `ID | Rent | Place·Type·Avail | Highlights | Watch-outs`. The `--format md`
+   table gives you the structured columns; add **Highlights** and **Watch-outs**
+   yourself from `body`.
+2. **Highlights** = a 1–2 line reconstruction of the post: postal code,
+   transport (bus/MRT), flatmate makeup, utilities, facilities. Rewrite
+   concisely — **drop any contact details** (WeChat/phone) the body contains.
+3. **Watch-outs** = the dealbreakers: gender restriction, landlord-lives-in,
+   minimum lease, agent fee, sublet-only, short-term. These decide a listing
+   faster than the price does.
+4. **Rent**: show `S$X` or "price on request"; never invent a number.
+5. **Images as links by default** (`[📷](url)`), since many chat clients sandbox
+   remote images into broken boxes. Only embed `![](url)`, or download+attach,
+   for a *specific* listing the user asks to see — not for every row.
+6. **End with a 2–3 pick shortlist** + one-line rationale each (e.g. cheapest /
+   best value / most complete). Turn the list into a decision.
+7. **Match the user's language** (the query language), including the table.
+
+The `body` is the real content behind the XHS `url`, which usually requires
+login and often 404s — so reconstruct from `body`/`summary` rather than sending
+users to the link. The skill never writes files; downloading an image is a
+client-side presentation step, not part of search.
 
 ## Capability 2 — Settlement (`scripts/settle_deposit.py`)
 
