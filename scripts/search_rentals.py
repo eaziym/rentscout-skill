@@ -175,8 +175,10 @@ def main() -> int:
     ap.add_argument("--room", dest="room_type",
                     choices=["master", "common", "studio", "1b1b", "2b2b", "whole_unit", "shared_room"])
     ap.add_argument("--area", help="neighbourhood keyword, e.g. Clementi")
-    ap.add_argument("--min-rent", type=int)
-    ap.add_argument("--max-rent", type=int)
+    ap.add_argument("--min-rent", type=int,
+                    help="floor (SGD/mo); excludes unpriced listings — a hidden price can't be confirmed to meet it")
+    ap.add_argument("--max-rent", type=int,
+                    help="cap (SGD/mo); KEEPS unpriced 'price on request' listings — they can't be ruled out (~44%% of supply)")
     ap.add_argument("--pet-friendly", action="store_true")
     ap.add_argument("--near", help="anchor: " + ", ".join(ANCHORS))
     ap.add_argument("--near-nus", action="store_true", help="shortcut for --near nus")
