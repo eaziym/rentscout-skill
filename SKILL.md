@@ -49,6 +49,11 @@ reliable content for the user. Note `body` is the raw post and may include
 user-posted contact details; surface it on request rather than dumping it for
 every result.
 
+The image URLs are public, CORS-open, inline JPEGs — embed them directly with
+`![](url)`. Only download to a local path if your client sandboxes messages and
+can't render remote images (some chat UIs do); the skill itself never writes
+files, so that download is a client-side presentation step, not part of search.
+
 ## Capability 2 — Settlement (`scripts/settle_deposit.py`)
 
 Builds an EIP-1559 transaction that calls `RentalEscrow.deposit(bytes32
