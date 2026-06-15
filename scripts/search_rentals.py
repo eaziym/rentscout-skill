@@ -133,11 +133,21 @@ def search(
     return [r for _, r in scored[:limit]]
 
 
-def _slim(row: dict) -> dict:
+def _image_urls(row: dict) -> list[str]:
+    """Public Supabase Storage URLs for a listing's images, in order.
+
+    XHS post URLs frequently 404 for anyone not logged in, so these mirrored
+    images are the reliable visual for a result.
+    """
     seqs = row.get("images") or []
-    img = None
-    if seqs:
-        img = f"{SUPABASE_URL}/storage/v1/object/public/rental-images/{row['id']}/{seqs[0]}.jpg"
+    return [
+        f"{SUPABASE_URL}/storage/v1/object/public/rental-images/{row['id']}/{seq}.jpg"
+        for seq in seqs
+    ]
+
+
+def _slim(row: dict) -> dict:
+    imgs = _image_urls(row)
     return {
         "id": row.get("id"),
         "title": row.get("title"),
@@ -148,7 +158,8 @@ def _slim(row: dict) -> dict:
         "available_from": row.get("available_from"),
         "summary": row.get("summary_en"),
         "url": row.get("url"),
-        "image": img,
+        "image": imgs[0] if imgs else None,  # cover (back-compat)
+        "images": imgs,                       # all mirrored images, in order
     }
 
 
@@ -196,7 +207,10 @@ def main() -> int:
         print(f"    {rent} · {r['room_type'] or '?'} · {r['area'] or '?'}{dist}")
         if r["summary"]:
             print(f"    {r['summary']}")
-        print(f"    {r['url']}")
+        if r["image"]:
+            extra = f" (+{len(r['images']) - 1} more)" if len(r["images"]) > 1 else ""
+            print(f"    photo: {r['image']}{extra}")
+        print(f"    listing: {r['url']}")
     return 0
 
 
