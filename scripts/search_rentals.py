@@ -157,6 +157,11 @@ def _slim(row: dict) -> dict:
         "distance_km": row.get("_distance_km"),
         "available_from": row.get("available_from"),
         "summary": row.get("summary_en"),
+        # Full original post text — the XHS url often 404s for logged-out
+        # users, so this is the real content behind a dead link. Note it may
+        # contain user-posted contact details (WeChat/phone) the structured
+        # fields deliberately omit.
+        "body": row.get("body_full") or row.get("body_snippet"),
         "url": row.get("url"),
         "image": imgs[0] if imgs else None,  # cover (back-compat)
         "images": imgs,                       # all mirrored images, in order

@@ -36,15 +36,18 @@ Filters: `--side`, `--room`, `--area`, `--min-rent`, `--max-rent`,
 `--pet-friendly`, `--near {nus,ntu,smu,city}` (or `--near-nus`), `--near-km`,
 `--query` (free-text ranking), `--limit`. Add `--json` for machine output;
 each result carries `id` (needed by the settlement skill), `rent_sgd`,
-`room_type`, `area`, `distance_km`, `summary`, `url`, a cover `image` URL, and
-`images` (all photos for the listing, in order, as public Supabase Storage
-URLs).
+`room_type`, `area`, `distance_km`, `summary` (one-line English), `body` (full
+original post text), `url`, a cover `image` URL, and `images` (all photos for
+the listing, in order, as public Supabase Storage URLs).
 
 **Agent guidance:** translate the user's request into flags, run with `--json`,
 then summarise the top results in the user's language. The `id` field is the
-listing id to pass to settlement. **Render the `images` for each result** — the
-XHS `url` usually requires being logged in and often 404s, so the mirrored
-images are the reliable visual for the user.
+listing id to pass to settlement. **Render the `images` and lean on `body` /
+`summary` rather than the XHS `url`** — that link usually requires being logged
+in and often 404s, so the mirrored images and the returned post text are the
+reliable content for the user. Note `body` is the raw post and may include
+user-posted contact details; surface it on request rather than dumping it for
+every result.
 
 ## Capability 2 — Settlement (`scripts/settle_deposit.py`)
 
